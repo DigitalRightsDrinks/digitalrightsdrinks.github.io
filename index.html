@@ -260,7 +260,7 @@
       img.src = data;
   }
 
-  function findDatesForYear(freq_occurrence, freq_weekday, year) {
+  function findDatesForFrequency(freq_occurrence, freq_weekday, year) {
       // Find all dates in the year that match the frequency
       const result = [];
 
@@ -340,13 +340,14 @@
       const year = parseInt(document.getElementById('year').value);
       const time = convertTime(document.getElementById('year-time').value);
 
-      const freq_occurrence = document.getElementById('week-occurrence').value;
-      const freq_weekday = document.getElementById('weekday').value;
+      const freq_occurrence = document.getElementById('year-week-occurrence').value;
+      const freq_weekday = document.getElementById('year-weekday').value.toLowerCase();
 
       const location_name = document.getElementById('location_name').value;
       const location_address = document.getElementById('location_address').value;
 
-      const dates = findDatesForYear(freq_occurrence, freq_weekday, year);
+      // Use the direct approach with separate variables
+      const dates = findDatesForFrequency(freq_occurrence, freq_weekday, year);
 
       if (dates.length === 0) {
           alert('Could not parse the frequency pattern. Please use format like "Every 1st friday of the month".');
@@ -361,7 +362,7 @@
           const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
           const formattedDate = `${monthNames[dateObj.getMonth()]} ${dateObj.getDate()}${getDateSuffix(dateObj.getDate())}`;
 
-          const svgString = replacePlaceholders(svgTemplate, formattedDate, time, frequency, location_name, location_address);
+          const svgString = replacePlaceholders(svgTemplate, formattedDate, time, freq_occurrence, freq_weekday, location_name, location_address);
 
           const parser = new DOMParser();
           const svgDocument = parser.parseFromString(svgString, "image/svg+xml");
