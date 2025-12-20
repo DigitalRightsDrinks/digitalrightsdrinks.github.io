@@ -3,15 +3,138 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SVG Loader</title>
+    <title>Digital Rights Drinks Poster Generator</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .form-container {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .form-section {
+            flex: 1;
+            background-color: #f9f9f9;
+            padding: 15px;
+            border-radius: 6px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        input, select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .preview-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .svg-container {
+            border: 1px solid #ddd;
+            padding: 10px;
+            background-color: white;
+            margin: 20px 0;
+        }
+        .download-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        .error {
+            color: red;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+    </style>
 </head>
 <body>
+    <div class="container">
+        <h1>Digital Rights Drinks Poster Generator</h1>
 
-<div id="svg-container"></div>
-<a id="download-link">Download SVG</a>
-<button id="save-png-button">Save as PNG</button>
+        <div class="form-container">
+            <div class="form-section">
+                <h2>Event Details</h2>
+                <div class="form-group">
+                    <label for="date">Date:</label>
+                    <input type="date" id="date" value="2026-01-02">
+                </div>
+                <div class="form-group">
+                    <label for="time">Time:</label>
+                    <input type="time" id="time" value="18:30">
+                </div>
+                <div class="form-group">
+                    <label for="frequency">Frequency:</label>
+                    <input type="text" id="frequency" value="Every 1st friday of the month">
+                </div>
+            </div>
 
-<script>
+            <div class="form-section">
+                <h2>Location</h2>
+                <div class="form-group">
+                    <label for="location_name">Location Name:</label>
+                    <input type="text" id="location_name" value="Julio's">
+                </div>
+                <div class="form-group">
+                    <label for="location_address">Address:</label>
+                    <input type="text" id="location_address" value="Avenida Elias Garcia 19B, Lisboa">
+                </div>
+            </div>
+        </div>
+
+        <div class="preview-container">
+            <button id="generate-button">Generate Poster</button>
+            <div id="error-container" class="error"></div>
+        </div>
+
+        <div class="svg-container">
+            <div id="svg-container"></div>
+        </div>
+
+        <div class="download-buttons">
+            <a id="download-link" class="download-button" style="display: none;">Download SVG</a>
+            <button id="save-png-button" class="download-button" style="display: none;">Save as PNG</button>
+        </div>
+    </div>
+
+    <script>
     async function fetchSvgTemplate() {
         const response = await fetch('Digital_Rights_Drinks_poster.svg');
         return await response.text();
@@ -31,14 +154,15 @@
         const svgString = serializer.serializeToString(svg);
         const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
         const url = URL.createObjectURL(svgBlob);
-        
+
         const downloadLink = document.getElementById('download-link');
         downloadLink.href = url;
-        downloadLink.download = "image.svg";
-        downloadLink.style.display = "block";
+        downloadLink.download = "Digital_Rights_Drinks_poster.svg";
+        downloadLink.style.display = "inline-block";
         downloadLink.textContent = "Download SVG";
+        downloadLink.className = "download-button";
     }
-    
+
     function saveSvgAsPng(svg) {
       const svgString = new XMLSerializer().serializeToString(svg);
       const canvas = document.createElement('canvas');
@@ -52,20 +176,20 @@
           canvas.height = parseInt(svg.getAttribute("height"));
           ctx.drawImage(img, 0, 0);
           const pngData = canvas.toDataURL('image/png');
-          
+
           const downloadLink = document.createElement('a');
           downloadLink.href = pngData;
-          downloadLink.download = 'image.png';
+          downloadLink.download = 'Digital_Rights_Drinks_poster.png';
           downloadLink.click();
       };
 
       img.src = data;
   }
-  
+
   function convertDate(dateString) {
       // Split the date string into components
       const [year, month, day] = dateString.split('-');
-      
+
       // Create an array of month names
       const monthNames = [
           "Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -75,7 +199,7 @@
       // Convert month to a zero-based index
       const monthIndex = parseInt(month, 10) - 1;
       const dayNumber = parseInt(day, 10);
-      
+
       // Determine the suffix for the day
       let suffix = "th";
       if (dayNumber % 10 === 1 && dayNumber !== 11) {
@@ -89,31 +213,97 @@
       // Return formatted date
       return `${monthNames[monthIndex]} ${dayNumber}${suffix}`;
   }
-  
-  window.onload = async function() {
-      const params = new URLSearchParams(window.location.search);
 
-      const date = convertDate(params.get('date') || "2026-01-02");
-      const time = params.get('time') || "6:30PM";
-      const frequency = params.get('frequency') || "Every 1st friday of the month";
-      const location_name = params.get('location_name') || "Julio's";
-      const location_address = params.get('location_address') || "Avenida Elias Garcia 19B, Lisboa";
+  function convertTime(timeString) {
+      // Convert 24-hour format to 12-hour format with AM/PM
+      const [hours, minutes] = timeString.split(':');
+      let hourNum = parseInt(hours, 10);
+      const suffix = hourNum >= 12 ? 'PM' : 'AM';
+
+      // Convert to 12-hour format
+      hourNum = hourNum % 12;
+      hourNum = hourNum ? hourNum : 12; // Convert 0 to 12
+
+      return `${hourNum}:${minutes}${suffix}`;
+  }
+
+  function validateForm() {
+      const date = document.getElementById('date').value;
+      const time = document.getElementById('time').value;
+      const frequency = document.getElementById('frequency').value;
+      const location_name = document.getElementById('location_name').value;
+      const location_address = document.getElementById('location_address').value;
+
+      const errorContainer = document.getElementById('error-container');
+      errorContainer.textContent = '';
+
+      if (!date) {
+          errorContainer.textContent = 'Please enter a date';
+          return false;
+      }
+
+      if (!time) {
+          errorContainer.textContent = 'Please enter a time';
+          return false;
+      }
+
+      if (!frequency) {
+          errorContainer.textContent = 'Please enter frequency information';
+          return false;
+      }
+
+      if (!location_name) {
+          errorContainer.textContent = 'Please enter a location name';
+          return false;
+      }
+
+      if (!location_address) {
+          errorContainer.textContent = 'Please enter an address';
+          return false;
+      }
+
+      return true;
+  }
+
+  document.getElementById('generate-button').addEventListener('click', async function() {
+      if (!validateForm()) {
+          return;
+      }
+
+      const date = convertDate(document.getElementById('date').value);
+      const time = convertTime(document.getElementById('time').value);
+      const frequency = document.getElementById('frequency').value;
+      const location_name = document.getElementById('location_name').value;
+      const location_address = document.getElementById('location_address').value;
 
       const svgTemplate = await fetchSvgTemplate();
       const svgString = replacePlaceholders(svgTemplate, date, time, frequency, location_name, location_address);
-      
+
       const parser = new DOMParser();
       const svgDocument = parser.parseFromString(svgString, "image/svg+xml");
       const svg = svgDocument.documentElement;
 
-      document.getElementById('svg-container').appendChild(svg);
+      // Clear previous SVG
+      const svgContainer = document.getElementById('svg-container');
+      svgContainer.innerHTML = '';
+
+      svgContainer.appendChild(svg);
       updateDownloadLink(svg);
-      
+
+      // Show PNG download button
+      document.getElementById('save-png-button').style.display = 'inline-block';
       document.getElementById('save-png-button').onclick = function() {
         saveSvgAsPng(svg);
       };
+  });
 
-  };
+  // Generate poster on page load with default values
+  window.addEventListener('load', async function() {
+      const generateButton = document.getElementById('generate-button');
+      if (generateButton) {
+          generateButton.click();
+      }
+  });
 </script>
 </body>
 </html>
