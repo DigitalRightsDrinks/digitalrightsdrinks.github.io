@@ -427,42 +427,7 @@
       return `${hourNum}:${minutes}${suffix}`;
   }
 
-  function validateForm() {
-      const date = document.getElementById('date').value;
-      const time = document.getElementById('time').value;
-      const location_name = document.getElementById('location_name').value;
-      const location_address = document.getElementById('location_address').value;
-
-      const errorContainer = document.getElementById('error-container');
-      errorContainer.textContent = '';
-
-      if (!date) {
-          errorContainer.textContent = 'Please enter a date';
-          return false;
-      }
-
-      if (!time) {
-          errorContainer.textContent = 'Please enter a time';
-          return false;
-      }
-
-      if (!location_name) {
-          errorContainer.textContent = 'Please enter a location name';
-          return false;
-      }
-
-      if (!location_address) {
-          errorContainer.textContent = 'Please enter an address';
-          return false;
-      }
-
-      return true;
-  }
-
   document.getElementById('generate-button').addEventListener('click', async function() {
-      if (!validateForm()) {
-          return;
-      }
 
       const date = convertDate(document.getElementById('date').value);
       const time = convertTime(document.getElementById('time').value);
