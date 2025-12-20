@@ -209,10 +209,14 @@
     }
 
     function replacePlaceholders(svgString, date, time, freq_occurrece, freq_weekday, location_name, location_address) {
+
+        // Capitalize start of sentence
+        freq_occurrece = freq_occurrece.charAt(0).toUpperCase() + freq_occurrece.slice(1);
+
         return svgString
             .replace(/{{date}}/g, date)
             .replace(/{{time}}/g, time)
-            .replace(/{{frequency}}/g, `Every ${freq_occurrece} ${freq_weekday} of the month`)
+            .replace(/{{frequency}}/g, `${freq_occurrece} ${freq_weekday} of the month`)
             .replace(/{{location_name}}/g, location_name)
             .replace(/{{location_address}}/g, location_address);
     }
