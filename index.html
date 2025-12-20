@@ -208,11 +208,11 @@
         return await response.text();
     }
 
-    function replacePlaceholders(svgString, date, time, frequency, location_name, location_address) {
+    function replacePlaceholders(svgString, date, time, freq_occurrece, freq_weekday, location_name, location_address) {
         return svgString
             .replace(/{{date}}/g, date)
             .replace(/{{time}}/g, time)
-            .replace(/{{frequency}}/g, frequency)
+            .replace(/{{frequency}}/g, `Every ${freq_occurrece} ${freq_weekday} of the month`)
             .replace(/{{location_name}}/g, location_name)
             .replace(/{{location_address}}/g, location_address);
     }
@@ -256,60 +256,45 @@
       img.src = data;
   }
 
-  function parseFrequencyPattern(frequency) {
-      // Parse frequency patterns like "Every 1st friday of the month"
-      // Returns an array of month/day combinations for the current year
-      return parseFrequencyPatternWithYear(frequency, new Date().getFullYear());
-  }
-
-  function parseFrequencyPatternWithYear(frequency, year) {
-      // Parse frequency patterns like "Every 1st friday of the month"
-      // Returns an array of month/day combinations for the specified year
-
-      const pattern = frequency.toLowerCase();
+  function findDatesForYear(freq_occurrence, freq_weekday, year) {
+      // Find all dates in the year that match the frequency
       const result = [];
 
-      // Check for "Every X day of the month" pattern
-      const dayMatch = pattern.match(/every (\d+)(st|nd|rd|th) (\w+) of the month/);
+      // Get the day index (0=Sunday, 1=Monday, etc.)
+      const daysOfWeek = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+      const targetDayIndex = daysOfWeek.indexOf(freq_weekday);
 
-      if (dayMatch) {
-          let dayNumber = parseInt(dayMatch[1]);
-          const dayName = dayMatch[3];
+      if (targetDayIndex === -1) {
+          return [];
+      }
 
-          // Get the day index (0=Sunday, 1=Monday, etc.)
-          const daysOfWeek = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-          const targetDayIndex = daysOfWeek.indexOf(dayName);
+      // Find all dates in the year that match this pattern
+      for (let month = 0; month < 12; month++) {
+          const date = new Date(year, month, 1);
 
-          if (targetDayIndex !== -1) {
-              // Find all dates in the year that match this pattern
-              for (let month = 0; month < 12; month++) {
-                  const date = new Date(year, month, 1);
+          // Find the nth occurrence of the target day in this month
+          let occurrenceCount = 0;
+          let foundDate = null;
+          let lastOccurrence = null;
 
-                  // Find the nth occurrence of the target day in this month
-                  let occurrenceCount = 0;
-                  let foundDate = null;
-                  let lastOccurrence = null;
+          while (date.getMonth() === month) {
+              if (date.getDay() === targetDayIndex) {
+                  occurrenceCount++;
+                  lastOccurrence = new Date(date);
 
-                  while (date.getMonth() === month) {
-                      if (date.getDay() === targetDayIndex) {
-                          occurrenceCount++;
-                          lastOccurrence = new Date(date);
-
-                          // Handle "last" occurrence
-                          if (dayMatch[1] === 'last') {
-                              foundDate = lastOccurrence;
-                          } else if (occurrenceCount === dayNumber) {
-                              foundDate = new Date(date);
-                              break;
-                          }
-                      }
-                      date.setDate(date.getDate() + 1);
-                  }
-
-                  if (foundDate) {
-                      result.push(foundDate);
+                  // Handle "last" occurrence
+                  if (freq_occurrence === 'last') {
+                      foundDate = lastOccurrence;
+                  } else if (occurrenceCount === parseInt(freq_occurrence)) {
+                      foundDate = new Date(date);
+                      break;
                   }
               }
+              date.setDate(date.getDate() + 1);
+          }
+
+          if (foundDate) {
+              result.push(foundDate);
           }
       }
 
@@ -328,26 +313,42 @@
       }
   }
 
-  function getFrequencyFromDropdowns() {
-      const occurrence = document.getElementById('week-occurrence').value;
-      const weekday = document.getElementById('weekday').value.toLowerCase();
-      return `Every ${occurrence} ${weekday} of the month`;
-  }
+  // Frequency enums for better code organization
+  const WeekOrder = {
+      FIRST: '1st',
+      SECOND: '2nd',
+      THIRD: '3rd',
+      FOURTH: '4th',
+      LAST: 'last'
+  };
+
+  const Weekday = {
+      MONDAY: 'Monday',
+      TUESDAY: 'Tuesday',
+      WEDNESDAY: 'Wednesday',
+      THURSDAY: 'Thursday',
+      FRIDAY: 'Friday',
+      SATURDAY: 'Saturday',
+      SUNDAY: 'Sunday'
+  };
 
   function getYearFrequencyFromDropdowns() {
       const occurrence = document.getElementById('year-week-occurrence').value;
-      const weekday = document.getElementById('year-weekday').value.toLowerCase();
-      return `Every ${occurrence} ${weekday} of the month`;
+      const weekday = document.getElementById('year-weekday').value;
+      return `Every ${occurrence} ${weekday.toLowerCase()} of the month`;
   }
 
   async function generateYearPngs() {
       const year = parseInt(document.getElementById('year').value);
       const time = convertTime(document.getElementById('year-time').value);
-      const frequency = getYearFrequencyFromDropdowns();
+
+      const freq_occurrence = document.getElementById('week-occurrence').value;
+      const freq_weekday = document.getElementById('weekday').value;
+
       const location_name = document.getElementById('location_name').value;
       const location_address = document.getElementById('location_address').value;
 
-      const dates = parseFrequencyPatternWithYear(frequency, year);
+      const dates = findDatesForYear(freq_occurrence, freq_weekday, year);
 
       if (dates.length === 0) {
           alert('Could not parse the frequency pattern. Please use format like "Every 1st friday of the month".');
@@ -465,12 +466,13 @@
 
       const date = convertDate(document.getElementById('date').value);
       const time = convertTime(document.getElementById('time').value);
-      const frequency = getFrequencyFromDropdowns();
+      const freq_occurrence = document.getElementById('week-occurrence').value;
+      const freq_weekday = document.getElementById('weekday').value;
       const location_name = document.getElementById('location_name').value;
       const location_address = document.getElementById('location_address').value;
 
       const svgTemplate = await fetchSvgTemplate();
-      const svgString = replacePlaceholders(svgTemplate, date, time, frequency, location_name, location_address);
+      const svgString = replacePlaceholders(svgTemplate, date, time, freq_occurrence, freq_weekday, location_name, location_address);
 
       const parser = new DOMParser();
       const svgDocument = parser.parseFromString(svgString, "image/svg+xml");
