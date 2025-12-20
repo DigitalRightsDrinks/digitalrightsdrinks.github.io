@@ -332,12 +332,6 @@
       SUNDAY: 'Sunday'
   };
 
-  function getYearFrequencyFromDropdowns() {
-      const occurrence = document.getElementById('year-week-occurrence').value;
-      const weekday = document.getElementById('year-weekday').value;
-      return `Every ${occurrence} ${weekday.toLowerCase()} of the month`;
-  }
-
   async function generateYearPngs() {
       const year = parseInt(document.getElementById('year').value);
       const time = convertTime(document.getElementById('year-time').value);
