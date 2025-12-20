@@ -105,7 +105,7 @@
 
         <div class="form-container">
             <div class="form-section">
-                <h2>Event Details</h2>
+                <h2>Single Event</h2>
                 <div class="form-group">
                     <label for="date">Date:</label>
                     <input type="date" id="date" value="2026-01-02">
@@ -116,8 +116,27 @@
                 </div>
                 <div class="form-group">
                     <label for="frequency">Frequency:</label>
-                    <input type="text" id="frequency" value="Every 1st friday of the month">
+                    <div style="display: flex; gap: 10px;">
+                        <select id="week-occurrence" style="flex: 1;">
+                            <option value="1st">1st</option>
+                            <option value="2nd">2nd</option>
+                            <option value="3rd">3rd</option>
+                            <option value="4th">4th</option>
+                            <option value="last">last</option>
+                        </select>
+                        <select id="weekday" style="flex: 1;">
+                            <option value="Monday">Monday</option>
+                            <option value="Tuesday">Tuesday</option>
+                            <option value="Wednesday">Wednesday</option>
+                            <option value="Thursday">Thursday</option>
+                            <option value="Friday" selected>Friday</option>
+                            <option value="Saturday">Saturday</option>
+                            <option value="Sunday">Sunday</option>
+                        </select>
+                    </div>
                 </div>
+                <button id="generate-button" style="margin-top: 15px;">Generate Poster</button>
+                <div id="error-container" class="error"></div>
             </div>
 
             <div class="form-section">
@@ -131,11 +150,46 @@
                     <input type="text" id="location_address" value="Avenida Elias Garcia 19B, Lisboa">
                 </div>
             </div>
-        </div>
 
-        <div class="preview-container">
-            <button id="generate-button">Generate Poster</button>
-            <div id="error-container" class="error"></div>
+            <div class="form-section">
+                <h2>Generate for Entire Year</h2>
+                <div class="form-group">
+                    <label for="year">Year:</label>
+                    <select id="year" style="width: 100%;">
+                        <option value="2025">2025</option>
+                        <option value="2026" selected>2026</option>
+                        <option value="2027">2027</option>
+                        <option value="2028">2028</option>
+                        <option value="2029">2029</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="year-time">Time:</label>
+                    <input type="time" id="year-time" value="18:30">
+                </div>
+                <div class="form-group">
+                    <label for="year-frequency">Frequency:</label>
+                    <div style="display: flex; gap: 10px;">
+                        <select id="year-week-occurrence" style="flex: 1;">
+                            <option value="1st">1st</option>
+                            <option value="2nd">2nd</option>
+                            <option value="3rd">3rd</option>
+                            <option value="4th">4th</option>
+                            <option value="last">last</option>
+                        </select>
+                        <select id="year-weekday" style="flex: 1;">
+                            <option value="Monday">Monday</option>
+                            <option value="Tuesday">Tuesday</option>
+                            <option value="Wednesday">Wednesday</option>
+                            <option value="Thursday">Thursday</option>
+                            <option value="Friday" selected>Friday</option>
+                            <option value="Saturday">Saturday</option>
+                            <option value="Sunday">Sunday</option>
+                        </select>
+                    </div>
+                </div>
+                <button id="generate-year-button" style="margin-top: 15px;">Generate Year PNGs</button>
+            </div>
         </div>
 
         <div class="svg-container">
@@ -179,7 +233,7 @@
         };
     }
 
-    function saveSvgAsPng(svg) {
+    function saveSvgAsPng(svg, filename = 'Digital_Rights_Drinks_poster') {
       const svgString = new XMLSerializer().serializeToString(svg);
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
@@ -195,11 +249,140 @@
 
           const downloadLink = document.createElement('a');
           downloadLink.href = pngData;
-          downloadLink.download = 'Digital_Rights_Drinks_poster.png';
+          downloadLink.download = filename + '.png';
           downloadLink.click();
       };
 
       img.src = data;
+  }
+
+  function parseFrequencyPattern(frequency) {
+      // Parse frequency patterns like "Every 1st friday of the month"
+      // Returns an array of month/day combinations for the current year
+      return parseFrequencyPatternWithYear(frequency, new Date().getFullYear());
+  }
+
+  function parseFrequencyPatternWithYear(frequency, year) {
+      // Parse frequency patterns like "Every 1st friday of the month"
+      // Returns an array of month/day combinations for the specified year
+
+      const pattern = frequency.toLowerCase();
+      const result = [];
+
+      // Check for "Every X day of the month" pattern
+      const dayMatch = pattern.match(/every (\d+)(st|nd|rd|th) (\w+) of the month/);
+
+      if (dayMatch) {
+          let dayNumber = parseInt(dayMatch[1]);
+          const dayName = dayMatch[3];
+
+          // Get the day index (0=Sunday, 1=Monday, etc.)
+          const daysOfWeek = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+          const targetDayIndex = daysOfWeek.indexOf(dayName);
+
+          if (targetDayIndex !== -1) {
+              // Find all dates in the year that match this pattern
+              for (let month = 0; month < 12; month++) {
+                  const date = new Date(year, month, 1);
+
+                  // Find the nth occurrence of the target day in this month
+                  let occurrenceCount = 0;
+                  let foundDate = null;
+                  let lastOccurrence = null;
+
+                  while (date.getMonth() === month) {
+                      if (date.getDay() === targetDayIndex) {
+                          occurrenceCount++;
+                          lastOccurrence = new Date(date);
+
+                          // Handle "last" occurrence
+                          if (dayMatch[1] === 'last') {
+                              foundDate = lastOccurrence;
+                          } else if (occurrenceCount === dayNumber) {
+                              foundDate = new Date(date);
+                              break;
+                          }
+                      }
+                      date.setDate(date.getDate() + 1);
+                  }
+
+                  if (foundDate) {
+                      result.push(foundDate);
+                  }
+              }
+          }
+      }
+
+      return result;
+  }
+
+  function getDateSuffix(day) {
+      if (day % 10 === 1 && day !== 11) {
+          return 'st';
+      } else if (day % 10 === 2 && day !== 12) {
+          return 'nd';
+      } else if (day % 10 === 3 && day !== 13) {
+          return 'rd';
+      } else {
+          return 'th';
+      }
+  }
+
+  function getFrequencyFromDropdowns() {
+      const occurrence = document.getElementById('week-occurrence').value;
+      const weekday = document.getElementById('weekday').value.toLowerCase();
+      return `Every ${occurrence} ${weekday} of the month`;
+  }
+
+  function getYearFrequencyFromDropdowns() {
+      const occurrence = document.getElementById('year-week-occurrence').value;
+      const weekday = document.getElementById('year-weekday').value.toLowerCase();
+      return `Every ${occurrence} ${weekday} of the month`;
+  }
+
+  async function generateYearPngs() {
+      const year = parseInt(document.getElementById('year').value);
+      const time = convertTime(document.getElementById('year-time').value);
+      const frequency = getYearFrequencyFromDropdowns();
+      const location_name = document.getElementById('location_name').value;
+      const location_address = document.getElementById('location_address').value;
+
+      const dates = parseFrequencyPatternWithYear(frequency, year);
+
+      if (dates.length === 0) {
+          alert('Could not parse the frequency pattern. Please use format like "Every 1st friday of the month".');
+          return;
+      }
+
+      const svgTemplate = await fetchSvgTemplate();
+
+      // Generate and download each PNG
+      for (let i = 0; i < dates.length; i++) {
+          const dateObj = dates[i];
+          const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+          const formattedDate = `${monthNames[dateObj.getMonth()]} ${dateObj.getDate()}${getDateSuffix(dateObj.getDate())}`;
+
+          const svgString = replacePlaceholders(svgTemplate, formattedDate, time, frequency, location_name, location_address);
+
+          const parser = new DOMParser();
+          const svgDocument = parser.parseFromString(svgString, "image/svg+xml");
+          const svg = svgDocument.documentElement;
+
+          // Format filename like "drd-poster-YYYY-MM-DD.png"
+          const year = dateObj.getFullYear();
+          const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+          const day = String(dateObj.getDate()).padStart(2, '0');
+          const filename = `drd-poster-${year}-${month}-${day}`;
+
+          saveSvgAsPng(svg, filename);
+
+          // Add a small delay between downloads to avoid overwhelming the browser
+          if (i < dates.length - 1) {
+              await new Promise(resolve => setTimeout(resolve, 500));
+          }
+      }
+
+      alert(`Generated ${dates.length} PNG files for the year!`);
   }
 
   function convertDate(dateString) {
@@ -246,7 +429,6 @@
   function validateForm() {
       const date = document.getElementById('date').value;
       const time = document.getElementById('time').value;
-      const frequency = document.getElementById('frequency').value;
       const location_name = document.getElementById('location_name').value;
       const location_address = document.getElementById('location_address').value;
 
@@ -260,11 +442,6 @@
 
       if (!time) {
           errorContainer.textContent = 'Please enter a time';
-          return false;
-      }
-
-      if (!frequency) {
-          errorContainer.textContent = 'Please enter frequency information';
           return false;
       }
 
@@ -288,7 +465,7 @@
 
       const date = convertDate(document.getElementById('date').value);
       const time = convertTime(document.getElementById('time').value);
-      const frequency = document.getElementById('frequency').value;
+      const frequency = getFrequencyFromDropdowns();
       const location_name = document.getElementById('location_name').value;
       const location_address = document.getElementById('location_address').value;
 
@@ -306,11 +483,14 @@
       svgContainer.appendChild(svg);
       updateDownloadLink(svg);
 
-      // Show PNG download button
+      // Show download buttons
       document.getElementById('save-png-button').style.display = 'inline-block';
       document.getElementById('save-png-button').onclick = function() {
         saveSvgAsPng(svg);
       };
+
+      document.getElementById('generate-year-button').style.display = 'inline-block';
+      document.getElementById('generate-year-button').onclick = generateYearPngs;
   });
 
   // Generate poster on page load with default values
