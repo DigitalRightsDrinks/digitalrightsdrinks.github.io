@@ -137,6 +137,7 @@
                             <option value="3rd">3rd</option>
                             <option value="4th">4th</option>
                             <option value="last">last</option>
+                            <option value=""></option>
                         </select>
                         <select id="weekday" style="flex: 1;">
                             <option value="Monday">Monday</option>
@@ -146,6 +147,7 @@
                             <option value="Friday" selected>Friday</option>
                             <option value="Saturday">Saturday</option>
                             <option value="Sunday">Sunday</option>
+                            <option value=""></option>
                         </select>
                     </div>
                 </div>
@@ -222,15 +224,19 @@
         return await response.text();
     }
 
-    function replacePlaceholders(svgString, date, time, freq_occurrece, freq_weekday, location_name, location_address) {
+    function replacePlaceholders(svgString, date, time, freq_occurrence, freq_weekday, location_name, location_address) {
 
-        // Capitalize start of sentence
-        freq_occurrece = freq_occurrece.charAt(0).toUpperCase() + freq_occurrece.slice(1);
+        var frequency="";
+        if (freq_occurrence.length !== 0 && freq_weekday !== 0) {
+            // Capitalize start of sentence
+            freq_occurrence = freq_occurrence.charAt(0).toUpperCase() + freq_occurrence.slice(1);
+            frequency=freq_occurrence+" "+freq_weekday+" of the month";
+        }
 
         return svgString
             .replace(/{{date}}/g, date)
             .replace(/{{time}}/g, time)
-            .replace(/{{frequency}}/g, `${freq_occurrece} ${freq_weekday} of the month`)
+            .replace(/{{frequency}}/g, frequency)
             .replace(/{{location_name}}/g, location_name)
             .replace(/{{location_address}}/g, location_address);
     }
